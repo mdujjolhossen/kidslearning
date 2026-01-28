@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ম্যাজিক লার্নিং: আইকন বৃষ্টি</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Baloo+Da+2:wght@700;800&family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B6B;
+        }
+
+        body {
+            margin: 0;
+            background-color: #a8edea;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Baloo Da 2', cursive;
+            overflow: hidden;
+            user-select: none;
+            color: #333;
+            transition: background-color 1s ease;
+        }
+
+        /* --- ক্যানভাস (আইকন বৃষ্টির জন্য) --- */
+        #canvas-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* --- মেইন কার্ড --- */
+        .card {
+            background: rgba(255, 255, 255, 0.90);
+            padding: 20px 30px;
+            border-radius: 40px;
+            text-align: center;
+            border: 8px solid #34495e;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            position: relative;
+            max-width: 95vw;
+            min-width: 360px;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+            margin-top: 50px;
+        }
+
+        /* --- মাসকট --- */
+        .mascot {
+            position: absolute;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 90px;
+            background: #ffcc00;
+            border-radius: 50% 50% 40% 40%;
+            border: 6px solid #333;
+            z-index: 20;
+            animation: bounceMascot 3s infinite ease-in-out;
+        }
+        .ear { position: absolute; top: -15px; width: 30px; height: 30px; background: #ffcc00; border: 6px solid #333; border-radius: 50%; z-index: -1; }
+        .ear.left { left: -5px; } .ear.right { right: -5px; }
+        .eye { position: absolute; top: 30px; width: 12px; height: 12px; background: #333; border-radius: 50%; animation: blink 4s infinite; }
+        .eye.left { left: 25px; } .eye.right { right: 25px; }
+        .nose { position: absolute; top: 45px; left: 50%; transform: translateX(-50%); width: 15px; height: 10px; background: #ff6b6b; border-radius: 50%; }
+        
+        @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+        @keyframes bounceMascot { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-10px); } }
+
+        /* --- ঘড়ি --- */
+        #clock {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #2d3436;
+            background: #ffeaa7;
+            padding: 5px 25px;
+            border-radius: 20px;
+            border: 4px solid #2d3436;
+            display: inline-block;
+            margin-bottom: 15px;
+            box-shadow: 4px 4px 0 #2d3436;
+        }
+
+        .mode-selector { display: flex; justify-content: center; gap: 15px; margin-bottom: 15px; }
+        .mode-btn { font-family: 'Baloo Da 2', cursive; padding: 8px 20px; font-size: 1.1rem; font-weight: 800; border: 3px solid #333; border-radius: 15px; background: #fff; color: #555; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 0 #ccc; }
+        .mode-btn.active { background: var(--primary); color: white; transform: translateY(2px); box-shadow: 0 2px 0 #333; border-color: #333; }
+
+        #flashcard-display {
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 800;
+            color: var(--primary);
+            cursor: pointer;
+            text-shadow: 2px 2px 0px #fff;
+            transition: font-size 0.3s ease;
+            text-align: center;
+            word-break: keep-all;
+            line-height: 1.3;
+            padding: 0 10px;
+        }
+        
+        .mode-letter { font-size: 8rem; }
+        .mode-word { font-size: 3rem; }
+
+        .pop { animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        
+        .controls { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 15px; border-top: 2px dashed #ccc; }
+        .row { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .label { font-weight: bold; color: #555; font-size: 1rem; }
+        .btn-toggle { font-family: inherit; padding: 6px 10px; border: 2px solid #ccc; border-radius: 12px; background: #f0f0f0; cursor: pointer; color: #aaa; font-weight: bold; font-size: 0.9rem; }
+        .btn-toggle.active { border-color: #333; background: #333; color: #fff; transform: translateY(-2px); }
+        input[type=range] { accent-color: var(--primary); cursor: pointer; height: 8px; width: 100px; }
+        .action-btn { font-family: inherit; padding: 8px 15px; border: 2px solid #333; border-radius: 15px; background: #00b894; color: white; cursor: pointer; font-size: 0.9rem; font-weight: bold; box-shadow: 3px 3px 0 #333; }
+        .action-btn:active { transform: translateY(2px); box-shadow: none; }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-bg"></canvas>
+
+    <div class="card">
+        <div class="mascot" id="mascot">
+            <div class="ear left"></div><div class="ear right"></div>
+            <div class="eye left"></div><div class="eye right"></div>
+            <div class="nose"></div>
+        </div>
+
+        <div id="clock">১২:০০:০০</div>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" id="btn-letter" onclick="setMode('letter')">অক্ষর শিখি</button>
+            <button class="mode-btn" id="btn-word" onclick="setMode('word')">শব্দ শিখি</button>
+        </div>
+
+        <div id="flashcard-display" class="mode-letter" onclick="manualTrigger()">অ</div>
+
+        <div class="controls">
+            <div class="row">
+                <span class="label">ভাষা:</span>
+                <button class="btn-toggle active" onclick="toggleLang('bangla', this)">বাংলা</button>
+                <button class="btn-toggle active" onclick="toggleLang('english', this)">ইংরেজি</button>
+                <button class="btn-toggle active" onclick="toggleLang('arabic', this)">আরবি</button>
+            </div>
+            <div class="row">
+                <span class="label">গতি:</span>
+                <input type="range" min="1" max="3" value="2" oninput="updateSpeed(this.value)">
+                <span id="speed-txt" style="font-weight:bold; color:#FF6B6B; min-width:90px;">স্বাভাবিক</span>
+            </div>
+            <div class="row">
+                <div style="display:flex; align-items:center; gap:5px; background:#eee; padding:5px 10px; border-radius:15px;">
+                    <span class="label">🔊</span>
+                    <input type="range" min="0" max="100" value="50" oninput="updateVolume(this.value)" style="width:70px">
+                </div>
+                <button class="action-btn" onclick="toggleFullScreen()">⛶ ফুল স্ক্রিন</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const banglaDigits = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
+
+        // --- ১. ডাটা লাইব্রেরি ---
+        const data = {
+            english: {
+                letters: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(''),
+                font: "'Fredoka One', 'Baloo Da 2', cursive",
+                words: [
+                    "Apple (আপেল)", "Ant (পিঁপড়া)", "Ball (বল)", "Bat (বাদুড়)", "Bus (বাস)", "Banana (কলা)", 
+                    "Cat (বিড়াল)", "Car (গাড়ি)", "Cow (গরু)", "Cup (পেয়ালা)", "Clock (ঘড়ি)",
+                    "Dog (কুকুর)", "Duck (হাঁস)", "Door (দরজা)", "Egg (ডিম)", "Elephant (হাতি)", "Eye (চোখ)", 
+                    "Fish (মাছ)", "Fan (পাখা)", "Flower (ফুল)", "Goat (ছাগল)", "Glass (গ্লাস)", "Green (সবুজ)", 
+                    "Hat (টুপি)", "Horse (ঘোড়া)", "House (বাড়ি)", "Ice-cream (আইসক্রিম)", "Jug (জগ)", "Juice (জুস)",
+                    "Kite (ঘুড়ি)", "Key (চাবি)", "Lion (সিংহ)", "Lamp (বাতি)", "Moon (চাঁদ)", "Mango (আম)", "Milk (দুধ)",
+                    "Nest (বাসা)", "Owl (পেঁচা)", "Orange (কমলা)", "Pen (কলম)", "Parrot (টিয়া)", "Queen (রানি)",
+                    "Rose (গোলাপ)", "Rain (বৃষ্টি)", "Sun (সূর্য)", "Star (তারা)", "Ship (জাহাজ)", "School (স্কুল)",
+                    "Tree (গাছ)", "Tiger (বাঘ)", "Umbrella (ছাতা)", "Van (ভ্যান)", "Water (পানি)", "Watch (ঘড়ি)", 
+                    "Zebra (জেব্রা)"
+                ]
+            },
+            bangla: {
+                letters: ['অ','আ','ই','ঈ','উ','ঊ','ঋ','এ','ঐ','ও','ঔ','ক','খ','গ','ঘ','ঙ','চ','ছ','জ','ঝ','ঞ','ট','ঠ','ড','ঢ','ণ','ত','থ','দ','ধ','ন','প','ফ','ব','ভ','ম','য','র','ল','শ','ষ','স','হ','ড়','ঢ়','য়','ৎ','ং','ঃ','ঁ'],
+                font: "'Baloo Da 2', cursive",
+                words: [
+                    'আকাশ', 'পানি', 'আগুন', 'পাহাড়', 'নদী', 'বৃষ্টি', 'চাঁদ', 'সূর্য', 'তারা', 'গাছ', 'ফুল', 'ফল',
+                    'বাঘ', 'সিংহ', 'হাতি', 'ঘোড়া', 'গরু', 'কুকুর', 'বিড়াল', 'হরিণ', 'পাখি', 'মাছ', 'প্রজাপতি',
+                    'আম', 'কাঁঠাল', 'কলা', 'আপেল', 'কমলা', 'মাথা', 'চোখ', 'হাত', 'পা',
+                    'মা', 'বাবা', 'ভাই', 'বোন', 'ঘর', 'বাড়ি', 'দরজা', 'চেয়ার', 'টেবিল', 'ঘড়ি',
+                    'বই', 'কলম', 'স্কুল', 'খেলনা', 'বল', 'গাড়ি', 'নৌকা', 'বিমান', 'ভাত', 'দুধ'
+                ]
+            },
+            arabic: {
+                letters: ['أ','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','m','ن','ه','و','ي'],
+                font: "'Amiri', serif",
+                words: [
+                    'أَب (বাবা)', 'أُم (মা)', 'عَيْن (চোখ)', 'يَد (হাত)',
+                    'أَسَد (সিংহ)', 'فِيل (হাতি)', 'جَمَل (উট)', 'حِصَان (ঘোড়া)', 'بَقَرَ (গরু)', 'كَلْب (কুকুর)', 'قِطَّة (বিড়াল)', 'طَائِر (পাখি)', 'سَمَكَة (মাছ)',
+                    'شَمْس (সূর্য)', 'قَمَر (চাঁদ)', 'نَجْم (তারা)', 'مَاء (পানি)', 'مَطَر (বৃষ্টি)', 'شَجَرَة (গাছ)', 'وَرْدَة (ফুল)',
+                    'تُفَّاح (আপেল)', 'مَوْز (কলা)', 'خُبْز (রুটি)', 'حَلِيب (দুধ)', 'بَيْض (ডিম)',
+                    'بَيْت (ঘর)', 'بَاب (দরজা)', 'مَدْرَسَة (স্কুল)', 'كِتَاب (বই)', 'قَلَم (কলম)', 'سَيَّارَة (গাড়ি)', 'مَسْجِد (মসজিদ)'
+                ]
+            }
+        };
+
+        // --- ২. কনটেক্সট লজিক (রঙ এবং আইকন) ---
+        function getContext(text) {
+            const t = text.toLowerCase();
+            
+            // ফল/খাবার
+            if(t.includes('apple') || t.includes('আপেল') || t.includes('تُفَّاح')) return {c:'#ff7675', i:'🍎'};
+            if(t.includes('banana') || t.includes('কলা') || t.includes('مَوْز')) return {c:'#ffeaa7', i:'🍌'};
+            if(t.includes('mango') || t.includes('আম')) return {c:'#fdcb6e', i:'🥭'};
+            if(t.includes('orange') || t.includes('কমলা')) return {c:'#fab1a0', i:'🍊'};
+            if(t.includes('grapes')) return {c:'#a29bfe', i:'🍇'};
+            if(t.includes('milk') || t.includes('দুধ') || t.includes('حَلِيب')) return {c:'#dfe6e9', i:'🥛'};
+            if(t.includes('ice-cream')) return {c:'#fd79a8', i:'🍦'};
+            if(t.includes('egg') || t.includes('ডিম') || t.includes('بَيْض')) return {c:'#dfe6e9', i:'🥚'};
+            if(t.includes('bread') || t.includes('রুটি') || t.includes('خُبْز')) return {c:'#e17055', i:'🍞'};
+
+            // প্রাণী
+            if(t.includes('cat') || t.includes('বিড়াল') || t.includes('قِطَّة')) return {c:'#ffeaa7', i:'🐱'};
+            if(t.includes('dog') || t.includes('কুকুর') || t.includes('كَلْب')) return {c:'#fab1a0', i:'🐶'};
+            if(t.includes('cow') || t.includes('গরু') || t.includes('بَقَرَ')) return {c:'#dfe6e9', i:'🐮'};
+            if(t.includes('lion') || t.includes('সিংহ') || t.includes('أَسَد')) return {c:'#fdcb6e', i:'🦁'};
+            if(t.includes('tiger') || t.includes('বাঘ')) return {c:'#e17055', i:'🐯'};
+            if(t.includes('elephant') || t.includes('হাতি') || t.includes('فِيل')) return {c:'#b2bec3', i:'🐘'};
+            if(t.includes('fish') || t.includes('মাছ') || t.includes('سَمَكَة')) return {c:'#74b9ff', i:'🐟'};
+            if(t.includes('bird') || t.includes('পাখি') || t.includes('طَائِر')) return {c:'#81ecec', i:'🐦'};
+            if(t.includes('camel') || t.includes('উট') || t.includes('جَمَل')) return {c:'#e17055', i:'🐪'};
+            if(t.includes('horse') || t.includes('ঘোড়া') || t.includes('حِصَان')) return {c:'#b2bec3', i:'🐴'};
+            if(t.includes('butterfly') || t.includes('প্রজাপতি')) return {c:'#fd79a8', i:'🦋'};
+
+            // প্রকৃতি
+            if(t.includes('sun') || t.includes('সূর্য') || t.includes('شَمْس')) return {c:'#ffeaa7', i:'☀️'};
+            if(t.includes('moon') || t.includes('চাঁদ') || t.includes('قَمَر')) return {c:'#2d3436', i:'🌙'}; 
+            if(t.includes('star') || t.includes('তারা') || t.includes('نَجْم')) return {c:'#2d3436', i:'⭐'};
+            if(t.includes('rain') || t.includes('বৃষ্টি') || t.includes('مَطَر')) return {c:'#74b9ff', i:'🌧️'};
+            if(t.includes('tree') || t.includes('গাছ') || t.includes('شَجَرَة')) return {c:'#55efc4', i:'🌳'};
+            if(t.includes('flower') || t.includes('ফুল') || t.includes('وَرْدَة')) return {c:'#fd79a8', i:'🌸'};
+            if(t.includes('water') || t.includes('pani') || t.includes('পানি') || t.includes('مَاء')) return {c:'#74b9ff', i:'💧'};
+            if(t.includes('fire') || t.includes('আগুন') || t.includes('نَار')) return {c:'#ff7675', i:'🔥'};
+
+            // বস্তু
+            if(t.includes('ball') || t.includes('বল')) return {c:'#fab1a0', i:'⚽'};
+            if(t.includes('car') || t.includes('গাড়ি') || t.includes('سَيَّارَة')) return {c:'#ff7675', i:'🚗'};
+            if(t.includes('bus') || t.includes('বাস')) return {c:'#ffeaa7', i:'🚌'};
+            if(t.includes('book') || t.includes('বই') || t.includes('كِتَاب')) return {c:'#74b9ff', i:'📚'};
+            if(t.includes('pen') || t.includes('কলম') || t.includes('قَلَم')) return {c:'#81ecec', i:'🖊️'};
+            if(t.includes('clock') || t.includes('watch') || t.includes('ঘড়ি') || t.includes('سَاعَة')) return {c:'#dfe6e9', i:'⏰'};
+            if(t.includes('house') || t.includes('home') || t.includes('বাড়ি') || t.includes('ঘর') || t.includes('بَيْت')) return {c:'#fdcb6e', i:'🏠'};
+
+            // ডিফল্ট
+            const randomColors = ['#81ecec', '#fab1a0', '#55efc4', '#74b9ff', '#a29bfe'];
+            const randomIcons = ['🌟', '🎈', '🎨', '🚀', '🧸', '🌈', '🚲'];
+            const rnd = Math.floor(Math.random() * randomIcons.length);
+            
+            return {
+                c: randomColors[rnd % randomColors.length],
+                i: randomIcons[rnd]
+            };
+        }
+
+        // --- ৩. অ্যাপ লজিক ---
+        let currentMode = 'letter';
+        let activeLanguages = ['bangla', 'english', 'arabic'];
+        let speedInterval = 2000;
+        let speedLevel = 2; 
+        let timer = null;
+        let audioCtx = null;
+        let volume = 0.5;
+        let activeRainIcon = '🌟'; // বর্তমান বৃষ্টির আইকন
+
+        function osc(type, f, dur) {
+            if(!audioCtx || volume<=0.01) return;
+            const t = audioCtx.currentTime;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type=type; o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(volume, t); g.gain.linearRampToValueAtTime(0.01, t+dur);
+            o.start(t); o.stop(t+dur);
+        }
+        function playSound() {
+            if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if(audioCtx.state==='suspended') audioCtx.resume();
+            const types=['sine','triangle','square'];
+            const freq = Math.random()*500 + 300;
+            osc(types[Math.floor(Math.random()*3)], freq, 0.2);
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('btn-letter').className = mode === 'letter' ? 'mode-btn active' : 'mode-btn';
+            document.getElementById('btn-word').className = mode === 'word' ? 'mode-btn active' : 'mode-btn';
+            const display = document.getElementById('flashcard-display');
+            display.className = mode === 'letter' ? 'mode-letter' : 'mode-word';
+            updateSpeed(speedLevel.toString()); 
+            changeContent();
+        }
+
+        function updateSpeed(val) {
+            speedLevel = parseInt(val);
+            const txt = document.getElementById('speed-txt');
+            if (currentMode === 'letter') {
+                if(speedLevel === 1) { speedInterval = 3000; txt.innerText = "ধীরে"; }
+                if(speedLevel === 2) { speedInterval = 2000; txt.innerText = "স্বাভাবিক"; }
+                if(speedLevel === 3) { speedInterval = 1000; txt.innerText = "দ্রুত"; }
+            } else {
+                if(speedLevel === 1) { speedInterval = 7000; txt.innerText = "ধীরে"; }
+                if(speedLevel === 2) { speedInterval = 4000; txt.innerText = "স্বাভাবিক"; }
+                if(speedLevel === 3) { speedInterval = 2000; txt.innerText = "দ্রুত"; }
+            }
+            startLoop();
+        }
+
+        function startLoop() {
+            if(timer) clearInterval(timer);
+            timer = setInterval(() => { updateClock(); changeContent(); }, speedInterval);
+        }
+
+        function changeContent() {
+            const el = document.getElementById('flashcard-display');
+            
+            let pool = [];
+            activeLanguages.forEach(lang => {
+                const sourceArray = (currentMode === 'letter') ? data[lang].letters : data[lang].words;
+                sourceArray.forEach(item => { pool.push({ text: item, font: data[lang].font }); });
+            });
+            if(pool.length === 0) return;
+            const item = pool[Math.floor(Math.random() * pool.length)];
+            
+            // টেক্সট আপডেট
+            el.innerText = item.text;
+            el.style.fontFamily = item.font;
+            el.style.color = '#2d3436'; 
+
+            // কনটেক্সট আপডেট
+            const context = getContext(item.text);
+            document.body.style.backgroundColor = context.c;
+            
+            // বৃষ্টির আইকন আপডেট
+            activeRainIcon = context.i;
+            
+            // টেক্সট এনিমেশন
+            el.classList.remove('pop'); 
+            void el.offsetWidth; 
+            el.classList.add('pop');
+            
+            playSound();
+        }
+
+        function updateClock() {
+            const now = new Date();
+            let h=now.getHours(), m=now.getMinutes(), s=now.getSeconds();
+            if(h>12) h-=12; if(h===0) h=12;
+            const fmt = n => (n<10?'0'+n:n).toString().replace(/[0-9]/g, w=>banglaDigits[w]);
+            document.getElementById('clock').innerText = `${fmt(h)}:${fmt(m)}:${fmt(s)}`;
+        }
+
+        function manualTrigger() { changeContent(); }
+        function toggleLang(lang, btn) {
+            const idx = activeLanguages.indexOf(lang);
+            if(idx > -1 && activeLanguages.length === 1) return alert("কমপক্ষে একটি ভাষা রাখুন!");
+            if(idx > -1) { activeLanguages.splice(idx, 1); btn.classList.remove('active'); }
+            else { activeLanguages.push(lang); btn.classList.add('active'); }
+            changeContent();
+        }
+        function updateVolume(val) { volume = val / 100; if(volume > 0 && !audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } }
+        function toggleFullScreen() {
+            if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+            else if(document.exitFullscreen) document.exitFullscreen();
+        }
+
+        // --- ৪. ক্যানভাস বৃষ্টি এনিমেশন ---
+        const canvas = document.getElementById('canvas-bg');
+        const ctx = canvas.getContext('2d');
+        let drops = [];
+        
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; initDrops(); }
+        window.addEventListener('resize', resize);
+
+        class IconRainDrop {
+            constructor() { this.reset(true); }
+            reset(initial = false) {
+                this.x = Math.random() * canvas.width;
+                // শুরুতে স্ক্রিন জুড়ে, পরে উপর থেকে পড়বে
+                this.y = initial ? Math.random() * canvas.height : -50;
+                this.size = Math.random() * 20 + 20; // 20px to 40px
+                this.speedY = Math.random() * 2 + 1; // 1 to 3 speed
+                this.opacity = Math.random() * 0.2 + 0.1; // হালকা দৃশ্যমান
+                this.rotation = Math.random() * 360;
+                this.rotSpeed = (Math.random() - 0.5) * 2;
+            }
+            update() {
+                this.y += this.speedY;
+                this.rotation += this.rotSpeed;
+                if(this.y > canvas.height + 50) this.reset();
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.font = this.size + "px Arial";
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation * Math.PI / 180);
+                // বর্তমান গ্লোবাল আইকন আঁকা হবে
+                ctx.fillText(activeRainIcon, 0, 0);
+                ctx.restore();
+            }
+        }
+
+        function initDrops() { 
+            drops = []; 
+            // বৃষ্টির পরিমাণ (ডেস্কটপে ১০০, মোবাইলে ৫০)
+            const count = window.innerWidth > 600 ? 80 : 40; 
+            for(let i=0; i<count; i++) drops.push(new IconRainDrop()); 
+        }
+
+        function animateBg() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drops.forEach(d => { d.update(); d.draw(); });
+            requestAnimationFrame(animateBg);
+        }
+        
+        // শুরু করা
+        resize(); 
+        animateBg(); 
+        updateSpeed(2);
+    </script>
+</body>
+</html>
